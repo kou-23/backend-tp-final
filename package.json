@@ -1,7 +1,7 @@
 {
-  "name": "api-utn-films",
+  "name": "trabajo-practico-final",
   "version": "1.0.0",
-  "description": "Una simple api para gestionar peliculas",
+  "description": "Una simple api para gestionar videojuegos",
   "main": "./src/index.js",
   "scripts": {
     "dev": "node --watch ./src/index.js",

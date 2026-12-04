@@ -1,32 +1,34 @@
 import express from "express"
 import cors from "cors"
 import nodemailer from "nodemailer"
-import { filmsRouter } from "./routes/filmsRouter.js"
+import { gamesRouter } from "./routes/gameRouter.js"
 import { usersRouter } from "./routes/usersRouter.js"
 import { connectMongoDb } from "./config/connectMongoDb.js"
 import { authMiddleware } from "./middleware/authMiddleware.js"
 import dotenv from "dotenv"
 dotenv.config()
 
-const PORT = process.env.PORT
-const URI_LOCAL_DB = process.env.URI_LOCAL_DB
+const PORT = process.env.PORT || 3000
+const URI_DB = process.env.URI_DB
 const GMAIL_USER = process.env.GMAIL_USER
 const GMAIL_PASS = process.env.GMAIL_PASS
 
-// configurar el servicio / auth del email
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: GMAIL_USER,
-    pass: GMAIL_PASS
-  }
-})
+const transporter = GMAIL_USER && GMAIL_PASS
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: GMAIL_USER,
+        pass: GMAIL_PASS
+      }
+    })
+  : null
 
 const sendErrorEmail = async (err, req) => {
+  if (!transporter) return
   await transporter.sendMail({
-    from: '"Alertas API" <api-utn-films>',
+    from: '"Alertas API" <api-games>',
     to: GMAIL_USER,
-    subject: `🚨 Error en la API: ${err.message}`,
+    subject: `Error en la API: ${err.message}`,
     html: `
       <h2>Se detectó un error</h2>
       <p><b>Fecha:</b> ${new Date().toLocaleString("es-AR")}</p>
@@ -54,25 +56,20 @@ app.use(express.json())
 app.use(cors())
 
 app.get("/", (req, res) => {
-  try {
-    res.json({
-      status: {
-        ok: true,
-        description: "All Systems Operational"
-      }
-    })
-  } catch (error) {
-    res.status(500).json({ error: "Nuestros servicios están caidos" })
-  }
+  res.json({
+    status: {
+      ok: true,
+      description: "API REST de Videojuegos operativa"
+    }
+  })
 })
 
-// http://localhost:3000/users/login
-app.use("/films", authMiddleware, filmsRouter)
+app.use("/games", authMiddleware, gamesRouter)
 app.use("/users", usersRouter)
 
 app.use(errorMailMiddleware)
 
 app.listen(PORT, () => {
-  connectMongoDb(URI_LOCAL_DB)
+  connectMongoDb(URI_DB)
   console.log(`Servidor en escucha por el puerto http://localhost:${PORT}`)
 })
